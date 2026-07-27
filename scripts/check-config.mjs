@@ -9,20 +9,29 @@ const jsonFiles = [
   "package.json",
   ".pi/settings.json",
   ".pi/mcp.json",
-  ".pi/agent/pi-permissions.jsonc",
   themePath,
   "templates/models.openrouter.example.json",
   "templates/settings.enabled-models.example.json",
-  "templates/tool-display/balanced.json",
-  "templates/permissions/balanced.jsonc",
-  "templates/permissions/review.jsonc",
-  "templates/permissions/yolo.jsonc"
+  "templates/tool-display/balanced.json"
 ];
 
 for (const file of jsonFiles) {
   const fullPath = path.join(root, file);
   const content = await readFile(fullPath, "utf8");
   JSON.parse(content);
+}
+
+const packageJson = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
+if (packageJson.packageManager !== "npm@12.0.1") {
+  throw new Error(`Expected packageManager npm@12.0.1, got ${packageJson.packageManager ?? "unset"}`);
+}
+
+if (packageJson.engines?.node !== ">=22.22.2" || packageJson.engines?.npm !== ">=12.0.1") {
+  throw new Error("Expected package.json to require Node.js >=22.22.2 and npm >=12.0.1.");
+}
+
+if (packageJson.overrides?.["brace-expansion"] !== "5.0.8") {
+  throw new Error("Expected package.json to pin the patched brace-expansion 5.0.8 override.");
 }
 
 const required = [
@@ -40,6 +49,7 @@ const required = [
   ".pi/skills/review/SKILL.md",
   ".pi/prompts/provider-smoke.md",
   "scripts/install-or-update.mjs",
+  "scripts/install-check.mjs",
   "scripts/install-or-update.zsh"
 ];
 
@@ -84,10 +94,10 @@ for (const modelPattern of expectedEnabledModels) {
 
 const expectedPackages = [
   "npm:@sherif-fanous/pi-rtk@0.6.0",
-  "npm:@narumitw/pi-plan-mode@0.5.0",
-  "npm:pi-permission-system@0.7.1",
-  "npm:pi-tool-display@0.4.3",
-  "npm:pi-mcp-adapter@2.10.0"
+  "npm:@narumitw/pi-plan-mode@0.31.0",
+  "npm:@quintinshaw/pi-dynamic-workflows@3.4.1",
+  "npm:pi-tool-display@0.5.0",
+  "npm:pi-mcp-adapter@2.15.0"
 ];
 
 const packages = settings.packages ?? [];
@@ -95,6 +105,10 @@ for (const packageName of expectedPackages) {
   if (!packages.includes(packageName)) {
     throw new Error(`Expected .pi/settings.json packages to include ${packageName}`);
   }
+}
+
+if (packages.some((packageName) => packageName.startsWith("npm:pi-permission-system@"))) {
+  throw new Error("pi-permission-system is retired; normal Pi tools should run without its approval gate.");
 }
 
 const floatingPackages = packages.filter((packageName) => {
@@ -115,12 +129,12 @@ if (!playwrightServer) {
 
 const playwrightArgs = playwrightServer.args ?? [];
 if (
-  playwrightServer.command !== "npx" ||
-  !playwrightArgs.includes("-y") ||
-  !playwrightArgs.includes("@playwright/mcp@0.0.76") ||
+  playwrightServer.command !== "npm" ||
+  playwrightArgs.join(" ") !==
+    "exec --yes --package=@playwright/mcp@0.0.78 -- playwright-mcp" ||
   playwrightServer.lifecycle !== "lazy"
 ) {
-  throw new Error("Expected .pi/mcp.json to pin lazy npx @playwright/mcp@0.0.76.");
+  throw new Error("Expected .pi/mcp.json to pin lazy npm exec @playwright/mcp@0.0.78.");
 }
 
 const gitignore = await readFile(path.join(root, ".gitignore"), "utf8");
@@ -128,6 +142,7 @@ const requiredIgnoredPaths = [
   "node_modules/",
   ".pi/npm/",
   ".pi/sessions/",
+  ".pi/workflows/",
   ".pi/agent/auth.json",
   ".pi/agent/models.json",
   ".env",
@@ -149,6 +164,7 @@ const trackedSensitive = spawnSync(
     ".env",
     ".pi/sessions",
     ".pi/npm",
+    ".pi/workflows",
     ".pi/agent/auth.json",
     ".pi/agent/models.json"
   ],

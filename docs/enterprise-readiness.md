@@ -15,11 +15,12 @@ This project is enterprise-ready when it remains a thin, auditable setup layer a
 - The supported setup path is a no-clone archive bootstrap that installs repo-managed resources into `~/.pi/agent` and can be rerun for updates.
 - The default provider lane is `openai-codex`, preserving Codex subscription auth as a first-class path.
 - OpenRouter remains a separate provider lane with `data_collection` denied in the example model overrides that support it.
-- Permission policies are explicit, with `balanced`, `review`, and `yolo` templates.
+- No repository-managed approval layer is installed; normal Pi tools inherit the Pi process's operating-system permissions.
 - Project packages are pinned in `.pi/settings.json`; install output under `.pi/npm/` is ignored.
+- Dynamic workflow journals and completed results are stored outside the repository under `~/.pi/workflows/`; legacy project-local `.pi/workflows/` state is ignored.
 - Shared MCP server pins are kept in `.pi/mcp.json`; the installer merges them into `~/.pi/agent/mcp.json`.
 - Session transcripts under `.pi/sessions/` are ignored and treated as sensitive.
-- CI runs configuration validation, Pi version smoke testing, npm audit, and the local doctor.
+- CI runs the isolated installer smoke test, configuration validation, Pi version smoke testing, npm audit, and the local doctor.
 
 ## Required Controls
 
@@ -27,12 +28,11 @@ Before this setup is used in a company repository:
 
 - Require pull requests for changes to `main`.
 - Require the CI workflow to pass before merge.
-- Require review from `CODEOWNERS` for configuration, permission, workflow, and extension changes.
+- Require review from `CODEOWNERS` for configuration, workflow, and extension changes.
 - Keep Dependabot enabled for root npm and GitHub Actions updates.
 - Keep `npm audit --audit-level=moderate` passing, or document and time-box any accepted advisory.
-- Use `review` permission mode for third-party code review and untrusted repositories.
-- Use `balanced` permission mode for normal implementation work.
-- Use `yolo` only in trusted, disposable worktrees.
+- Run Pi in a container, virtual machine, or operating-system sandbox for third-party code review, untrusted repositories, and unattended work.
+- Grant the Pi process only the filesystem, network, and credential access required for the task.
 
 ## Sensitive Data Boundaries
 
@@ -41,6 +41,7 @@ Never commit:
 - `.env` or `.env.*`
 - `.pi/sessions/`
 - `.pi/npm/`
+- `.pi/workflows/`
 - `.pi/agent/auth.json`
 - `.pi/agent/models.json`
 - credentialed MCP server config
@@ -68,4 +69,5 @@ Use this checklist for meaningful changes:
 - Local Pi sessions may still contain sensitive data on disk, even though they are ignored by Git.
 - Provider model availability can change outside this repository.
 - Third-party Pi packages declared in `.pi/settings.json` are pinned manually and can change behavior on update; review and pin upgrades intentionally.
-- Permission policies are defense-in-depth, not a substitute for operating in a least-privilege worktree.
+- Dynamic workflows can multiply model usage and persist complete results; configure budgets and retention appropriate to the repository before unattended runs.
+- There is no general approval gate between the model and normal Pi tools, so host-process privileges define the effective safety boundary.

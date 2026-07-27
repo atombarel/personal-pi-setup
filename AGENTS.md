@@ -12,7 +12,7 @@ This repo owns:
 - small Pi extensions in `.pi/extensions/`
 - reusable Pi skills in `.pi/skills/`
 - prompt templates in `.pi/prompts/`
-- permission, theme, model, and tool-display templates under `templates/`
+- theme, model, and tool-display templates under `templates/`
 - setup, validation, and doctor scripts under `scripts/`
 - documentation that explains how to run and maintain this setup
 
@@ -36,7 +36,7 @@ Prefer upstream Pi extension points over local runtime patches.
 - Keep local extensions small, auditable, and easy to delete when upstream Pi grows the feature.
 - Pin project Pi packages in `.pi/settings.json`; avoid floating package references.
 - Keep custom provider/model definitions out of this repo unless they are safe templates. Real machine-local definitions belong in `~/.pi/agent/models.json`.
-- Do not commit runtime or secret-bearing state: `.env`, `.env.*`, `.pi/sessions/`, `.pi/npm/`, `.pi/agent/auth.json`, or `.pi/agent/models.json`.
+- Do not commit runtime or secret-bearing state: `.env`, `.env.*`, `.pi/sessions/`, `.pi/npm/`, `.pi/workflows/`, `.pi/agent/auth.json`, or `.pi/agent/models.json`.
 
 ## Skills
 

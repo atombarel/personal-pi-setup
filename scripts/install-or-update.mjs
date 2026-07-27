@@ -17,7 +17,6 @@ const options = {
   agentDir: process.env.PI_CODING_AGENT_DIR
     ? path.resolve(process.env.PI_CODING_AGENT_DIR)
     : path.join(os.homedir(), ".pi", "agent"),
-  permissionMode: "balanced",
   source: process.cwd(),
   skipPiInstall: false,
   skipPackageInstall: false,
@@ -29,7 +28,6 @@ for (let i = 0; i < args.length; i += 1) {
   const arg = args[i];
   if (arg === "--source") options.source = path.resolve(args[++i]);
   else if (arg === "--agent-dir") options.agentDir = path.resolve(args[++i]);
-  else if (arg === "--permission-mode") options.permissionMode = args[++i];
   else if (arg === "--tool-display-preset") options.toolDisplayPreset = args[++i];
   else if (arg === "--skip-pi-install") options.skipPiInstall = true;
   else if (arg === "--skip-package-install") options.skipPackageInstall = true;
@@ -40,6 +38,15 @@ for (let i = 0; i < args.length; i += 1) {
   } else {
     throw new Error(`Unknown option: ${arg}`);
   }
+}
+
+requireMinimumVersion("Node.js", process.versions.node, "22.22.2");
+if (!options.skipPiInstall || !options.skipPackageInstall) {
+  const npmVersion = spawnSync("npm", ["--version"], { encoding: "utf8" });
+  if (npmVersion.status !== 0) {
+    throw new Error("npm is required to install Pi and its packages.");
+  }
+  requireMinimumVersion("npm", npmVersion.stdout.trim(), "12.0.1");
 }
 
 const sourceRoot = options.source;
@@ -62,7 +69,11 @@ if (!piPackageVersion) {
 const setupPackages = sourceSettings.packages ?? [];
 const sourceMcpPath = path.join(sourceRoot, ".pi", "mcp.json");
 const sourceMcpConfig = JSON.parse(await readFile(sourceMcpPath, "utf8"));
-const retiredPackages = ["npm:container-dashboard@0.1.1"];
+const retiredPackages = [
+  "npm:container-dashboard@0.1.1",
+  "npm:pi-permission-system@0.8.0"
+];
+const retiredPackageNames = new Set(retiredPackages.map(npmPackageName));
 const managedPaths = {
   extensions: [`${managedName}/extensions/pi-workbench.ts`, `${managedName}/extensions/pi-docker.ts`],
   skills: [`${managedName}/skills`],
@@ -78,7 +89,6 @@ await requirePath(".pi/skills/plan/SKILL.md");
 await requirePath(".pi/skills/review/SKILL.md");
 await requirePath(".pi/prompts/provider-smoke.md");
 await requirePath(".pi/themes/pi-studio-dark.json");
-await requirePath(`templates/permissions/${options.permissionMode}.jsonc`);
 await requirePath(`templates/tool-display/${options.toolDisplayPreset}.json`);
 
 console.log(`Installing personal Pi setup into ${agentDir}`);
@@ -89,7 +99,6 @@ if (!options.skipPiInstall) {
 }
 
 await replaceManagedDirectory();
-await installPolicy();
 await mergeGlobalMcpConfig();
 await installToolDisplayPreset();
 await mergeGlobalSettings();
@@ -120,11 +129,25 @@ function usage() {
 Options:
   --source <path>               Source repo snapshot. Defaults to cwd.
   --agent-dir <path>            Pi agent directory. Defaults to ~/.pi/agent.
-  --permission-mode <mode>      Permission template to install. Defaults to balanced.
   --tool-display-preset <name>  Tool display preset to install. Defaults to balanced.
   --skip-pi-install             Do not install the pinned Pi CLI globally.
   --skip-package-install        Do not install pinned Pi packages.
   --skip-verify                 Skip post-install verification.`);
+}
+
+function requireMinimumVersion(name, actual, minimum) {
+  const parse = (value) => value.replace(/^v/, "").split("-")[0].split(".").map(Number);
+  const actualParts = parse(actual);
+  const minimumParts = parse(minimum);
+  let comparison = 0;
+  for (let index = 0; index < minimumParts.length; index += 1) {
+    comparison = (actualParts[index] ?? 0) - minimumParts[index];
+    if (comparison !== 0) break;
+  }
+
+  if (!actualParts.every(Number.isFinite) || comparison < 0) {
+    throw new Error(`${name} ${minimum} or newer is required; found ${actual}.`);
+  }
 }
 
 async function requirePath(relativePath) {
@@ -157,12 +180,6 @@ async function replaceManagedDirectory() {
       await copyFile(source, path.join(managedDir, file));
     }
   }
-}
-
-async function installPolicy() {
-  const source = path.join(sourceRoot, "templates", "permissions", `${options.permissionMode}.jsonc`);
-  const target = path.join(agentDir, "pi-permissions.jsonc");
-  await copyFileWithBackup(source, target);
 }
 
 async function installToolDisplayPreset() {
@@ -223,7 +240,6 @@ async function verifyInstall() {
     path.join(managedDir, "prompts", "provider-smoke.md"),
     path.join(managedDir, "themes", "pi-studio-dark.json"),
     path.join(agentDir, "mcp.json"),
-    path.join(agentDir, "pi-permissions.jsonc"),
     path.join(agentDir, "extensions", "pi-tool-display", "config.json")
   ];
 
@@ -244,7 +260,12 @@ async function verifyInstall() {
       throw new Error(`Expected ${settingsPath} packages to include ${packageSource}`);
     }
   }
-
+  for (const entry of settings.packages ?? []) {
+    const source = packageEntrySource(entry);
+    if (source && retiredPackageNames.has(npmPackageName(source))) {
+      throw new Error(`Expected ${settingsPath} packages to remove retired package ${source}`);
+    }
+  }
   const mcpPath = path.join(agentDir, "mcp.json");
   const installedMcp = JSON.parse(await readFile(mcpPath, "utf8"));
   for (const serverName of Object.keys(sourceMcpConfig.mcpServers ?? {})) {
@@ -277,8 +298,8 @@ async function mergeGlobalMcpConfig() {
 }
 
 async function installMcpPackages() {
-  for (const packageSpec of managedNpxMcpPackages(sourceMcpConfig)) {
-    run("npx", ["-y", packageSpec, "--version"]);
+  for (const server of managedNpmMcpServers(sourceMcpConfig)) {
+    run(server.command, [...server.args, "--version"]);
   }
 }
 
@@ -297,18 +318,20 @@ async function uninstallRetiredPackages() {
   }
 }
 
-function managedNpxMcpPackages(mcpConfig) {
-  const packageSpecs = [];
+function managedNpmMcpServers(mcpConfig) {
+  const servers = [];
   for (const serverConfig of Object.values(mcpConfig.mcpServers ?? {})) {
-    if (serverConfig?.command !== "npx") continue;
+    if (serverConfig?.command !== "npm") continue;
     const args = Array.isArray(serverConfig.args) ? serverConfig.args : [];
-    if (!args.includes("-y")) continue;
+    if (args[0] !== "exec" || !args.includes("--yes") || !args.includes("--")) continue;
 
-    const packageSpec = args.find((arg) => typeof arg === "string" && pinnedNpmSpec(arg));
-    if (packageSpec) packageSpecs.push(packageSpec);
+    const packageArg = args.find(
+      (arg) => typeof arg === "string" && arg.startsWith("--package=") && pinnedNpmSpec(arg.slice(10))
+    );
+    if (packageArg) servers.push({ command: serverConfig.command, args });
   }
 
-  return [...new Set(packageSpecs)];
+  return servers;
 }
 
 function pinnedNpmSpec(value) {
@@ -337,9 +360,11 @@ function mergeArray(existing, additions) {
 }
 
 function mergePackages(existing, additions) {
-  const retired = new Set(retiredPackages);
   const next = Array.isArray(existing)
-    ? existing.filter((entry) => !retired.has(packageEntrySource(entry)))
+    ? existing.filter((entry) => {
+        const source = packageEntrySource(entry);
+        return !source || !retiredPackageNames.has(npmPackageName(source));
+      })
     : [];
   for (const source of additions) {
     if (!next.some((entry) => packageEntrySource(entry) === source)) next.push(source);

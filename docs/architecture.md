@@ -35,11 +35,12 @@ curl -fsSL https://raw.githubusercontent.com/atombarel/personal-pi-setup/main/sc
 
 The shell bootstrap downloads a temporary GitHub archive for the selected repo ref and runs the Node installer from that snapshot. It does not create or maintain a Git checkout.
 
+The supported toolchain is Node.js `22.22.2` or newer with npm `12.0.1` or newer; CI uses the current Node.js 24 LTS line. npm 12 is part of the setup boundary because it applies the repository's transitive security override instead of a dependency-embedded shrinkwrap.
+
 The installer owns these global Pi files:
 
 - `~/.pi/agent/settings.json`, merged with backups
 - `~/.pi/agent/mcp.json`, merged with backups from `.pi/mcp.json`
-- `~/.pi/agent/pi-permissions.jsonc`, copied from `templates/permissions/`
 - `~/.pi/agent/extensions/pi-tool-display/config.json`, copied from `templates/tool-display/`
 - `~/.pi/agent/personal-pi-setup/`, replaced with repo-managed extensions, skills, prompts, themes, templates, and docs
 
@@ -75,3 +76,7 @@ Avoid extensions that replace core Pi behavior unless the upstream extension poi
 Local Docker support is provided by `.pi/extensions/pi-docker.ts`. It manages local Docker, Podman, or Nerdctl resources from Pi, but it does not sandbox Pi's own tool execution.
 
 MCP support is provided by the pinned `pi-mcp-adapter` Pi package. This repository owns the shared Playwright MCP server pin in `.pi/mcp.json`; the installer merges it into `~/.pi/agent/mcp.json` so no-clone installs and repo checkouts use the same versioned configuration.
+
+Claude Code–style orchestration is provided by the pinned `@quintinshaw/pi-dynamic-workflows` package. The package owns its workflow runtime, subagent lifecycle, worktree isolation, and persisted state under `~/.pi/workflows/`; this repository only owns the package pin and usage guidance.
+
+This repository does not install a general approval layer. Normal Pi tools inherit the Pi process's operating-system permissions; extension-specific confirmations, such as Docker mutation prompts, remain independent.

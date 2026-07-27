@@ -5,9 +5,11 @@ Personal configuration for [Pi](https://pi.dev/), tuned for day-to-day coding wo
 The repository keeps Pi settings, local skills, prompt templates, model recipes, and setup checks in one place so a machine can be made ready with one install/update command.
 
 It also loads a small RTK integration for token-efficient shell output in Pi sessions.
-Permission, tool-display, local Docker, MCP, Playwright, and theme resources are installed from this repo so Pi feels closer to Codex/Claude Code in daily use.
+Dynamic workflows, tool display, local Docker, MCP, Playwright, and theme resources are installed from this repo so Pi feels closer to Codex and Claude Code in daily use.
 
 ## Quick Start
+
+Use Node.js `22.22.2` or newer and npm `12.0.1` or newer. The current Node.js 24 LTS line is recommended. npm 12 ensures the repository's security override is applied instead of the Pi CLI's published dependency shrinkwrap.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/atombarel/personal-pi-setup/main/scripts/install-or-update.zsh | zsh
@@ -41,7 +43,6 @@ pi -p "summarize this repo"
 ├── .pi/
 │   ├── settings.json
 │   ├── mcp.json
-│   ├── agent/pi-permissions.jsonc
 │   ├── extensions/pi-docker.ts
 │   ├── extensions/pi-workbench.ts
 │   ├── themes/pi-studio-dark.json
@@ -49,7 +50,6 @@ pi -p "summarize this repo"
 │   └── prompts/
 ├── templates/
 │   ├── models.openrouter.example.json
-│   ├── permissions/
 │   ├── tool-display/
 │   └── settings.enabled-models.example.json
 ├── scripts/
@@ -61,7 +61,7 @@ pi -p "summarize this repo"
 
 ## Running Pi
 
-Default installed settings use `openai-codex` with high thinking:
+Start Pi with the configured `openai-codex` provider and high thinking:
 
 ```bash
 pi
@@ -72,7 +72,7 @@ Pass Pi flags directly:
 ```bash
 pi --provider openai-codex
 pi --provider github-copilot
-OPENROUTER_API_KEY=... pi --provider openrouter --model moonshotai/kimi-k2.6
+OPENROUTER_API_KEY=... pi --provider openrouter --model moonshotai/kimi-k3
 ```
 
 From a repo checkout, `npm run pi` still works:
@@ -94,26 +94,26 @@ The project default is:
 In the Pi TUI, the active thinking level is shown in the footer next to the active model, for example:
 
 ```text
-(openai-codex) gpt-5.5 • high
+(openai-codex) gpt-5.6-sol • high
 ```
 
 If the active model supports reasoning, cycle levels with `Shift+Tab`. Valid CLI/config levels are:
 
 ```text
-off, minimal, low, medium, high, xhigh
+off, minimal, low, medium, high, xhigh, max
 ```
 
 You can also set thinking explicitly at launch:
 
 ```bash
 pi --thinking high
-pi --model openai-codex/gpt-5.5:high
+pi --model openai-codex/gpt-5.6-sol:high
 ```
 
 For model cycling, append the level to each pattern in `enabledModels`, as in:
 
 ```json
-"openai-codex/gpt-5.5:high"
+"openai-codex/gpt-5.6-sol:high"
 ```
 
 `pi --list-models` only shows whether a model supports thinking; it does not show your current selected thinking level.
@@ -134,13 +134,11 @@ Authenticate from inside Pi:
 
 Choose ChatGPT Plus/Pro (Codex). Pi stores and refreshes credentials in `~/.pi/agent/auth.json`.
 
-This is the default lane for subscription-backed OpenAI models. In Pi `0.79.8`, this provider exposes:
+This is the default lane for the setup's advertised OpenAI models:
 
 ```text
-gpt-5.5
-gpt-5.4
-gpt-5.4-mini
-gpt-5.3-codex-spark
+gpt-5.6-sol
+gpt-5.6-luna
 ```
 
 ### OpenAI API
@@ -148,10 +146,10 @@ gpt-5.3-codex-spark
 Use this lane when you want direct OpenAI API-key models instead of ChatGPT/Codex subscription auth:
 
 ```bash
-OPENAI_API_KEY=... pi --provider openai --model gpt-5.5
+OPENAI_API_KEY=... pi --provider openai --model gpt-5.6-sol
 ```
 
-The model-cycling template includes GPT-5.5, GPT-5.5 Pro, GPT-5.4, GPT-5.4 mini, and GPT-5.4 nano. Actual access depends on the OpenAI account and API key.
+The active cycling roster uses the subscription-backed `openai-codex` lane for Sol and Luna. Direct OpenAI API access remains available on demand; actual access depends on the OpenAI account and API key.
 
 ### GitHub Copilot
 
@@ -164,10 +162,10 @@ Authenticate through `/login`, then choose GitHub Copilot. If a model is unavail
 ### OpenRouter
 
 ```bash
-OPENROUTER_API_KEY=... pi --provider openrouter --model moonshotai/kimi-k2.6
+OPENROUTER_API_KEY=... pi --provider openrouter --model moonshotai/kimi-k3
 ```
 
-OpenRouter credentials can also be saved through `/login` or `~/.pi/agent/auth.json`.
+Kimi K3 is the advertised OpenRouter model. OpenRouter credentials can also be saved through `/login` or `~/.pi/agent/auth.json`.
 
 ## RTK
 
@@ -241,15 +239,15 @@ The managed server is pinned so the same install/update command updates the MCP 
 {
   "mcpServers": {
     "playwright": {
-      "command": "npx",
-      "args": ["-y", "@playwright/mcp@0.0.76"],
+      "command": "npm",
+      "args": ["exec", "--yes", "--package=@playwright/mcp@0.0.78", "--", "playwright-mcp"],
       "lifecycle": "lazy"
     }
   }
 }
 ```
 
-During install, the bootstrap runs `npx -y @playwright/mcp@0.0.76 --version` so a bad or unavailable MCP package pin fails early. The server remains lazy in Pi and starts only when the MCP adapter needs it.
+During install, the bootstrap runs the pinned package with `npm exec` and checks its version so a bad or unavailable MCP package pin fails early. This explicit form works with npm 12's current `npx` behavior. The server remains lazy in Pi and starts only when the MCP adapter needs it.
 
 Inside Pi:
 
@@ -281,44 +279,38 @@ npm run pi -- --plan
 
 While plan mode is active, Pi should inspect files and run read-only commands, but block edits/writes and mutating shell commands. When the plan is ready, the extension prompts whether to implement, stay in plan mode, or exit.
 
-## Permissions
+## Dynamic Workflows
 
-This setup installs [`pi-permission-system`](https://www.npmjs.com/package/pi-permission-system) as a project Pi package. The active policy is:
+This setup installs [`@quintinshaw/pi-dynamic-workflows`](https://github.com/QuintinShaw/pi-dynamic-workflows) `3.4.1`. It adds Claude Code–style orchestration with background subagents, per-agent model routing, resumable journals, optional git-worktree isolation, cost accounting, and an interactive workflow navigator.
 
-```text
-.pi/agent/pi-permissions.jsonc
-```
-
-The default mode is `balanced`:
-
-- read/search/list operations are allowed
-- edits and writes ask
-- most shell commands ask
-- common read-only shell commands are allowed
-- `sudo`, `rm -rf`, hard resets, and destructive clean commands are denied
-- external-directory access asks
-
-Switch modes with:
-
-```bash
-npm run permissions:mode -- balanced
-npm run permissions:mode -- review
-npm run permissions:mode -- yolo
-```
-
-Modes:
-
-- `balanced`: normal coding mode with approvals for mutations.
-- `review`: read-only review mode; writes/edits are denied and only read-only shell commands are allowed.
-- `yolo`: edits, writes, and shell are broadly allowed, while the most destructive commands still ask or deny.
-
-Inside Pi:
+Use the default `workflow` or `workflows` trigger in a natural request, or start one explicitly:
 
 ```text
-/permission-system
+Run a workflow to audit every route for missing auth checks.
+/workflows run audit every route for missing auth checks
 ```
 
-Use that modal for runtime controls such as YOLO mode.
+Useful commands:
+
+```text
+/workflows
+/workflows-models
+/workflows-trigger status
+/effort high
+/ultracode
+/code-review
+/deep-research <question>
+```
+
+Without a model-tier file, the extension routes across authenticated Pi models automatically. Use `/workflows-models` to customize `small`, `medium`, and `big` tiers.
+
+Workflow settings, journals, saved workflows, and completed results live under `~/.pi/workflows/`. Upstream defaults allow as many as 16 concurrent subagents and do not impose a token budget or per-agent timeout unless configured, so review workflow settings before expensive or unattended runs.
+
+## Tool Execution
+
+This setup does not install a general permission or approval extension. Pi's normal enabled tools execute with the permissions of the Pi process, without a repository-managed approval gate.
+
+Individual extensions can still confirm their own sensitive actions. For example, the local Docker extension requires confirmation before container mutations. Use a container, virtual machine, or operating-system sandbox for untrusted repositories and unattended work.
 
 ## Tool Display
 
@@ -425,10 +417,10 @@ It adds those paths to global Pi settings in `~/.pi/agent/settings.json`:
   "themes": ["personal-pi-setup/themes"],
   "packages": [
     "npm:@sherif-fanous/pi-rtk@0.6.0",
-    "npm:@narumitw/pi-plan-mode@0.5.0",
-    "npm:pi-permission-system@0.7.1",
-    "npm:pi-tool-display@0.4.3",
-    "npm:pi-mcp-adapter@2.10.0"
+    "npm:@narumitw/pi-plan-mode@0.31.0",
+    "npm:@quintinshaw/pi-dynamic-workflows@3.4.1",
+    "npm:pi-tool-display@0.5.0",
+    "npm:pi-mcp-adapter@2.15.0"
   ]
 }
 ```
@@ -450,7 +442,8 @@ Current resources:
 - `/rtk`: controls RTK command rewriting for the current Pi session.
 - `/docker:*`: manages local Docker, Podman, or Nerdctl containers through the local Docker extension.
 - `/mcp`: configures and uses MCP servers through `pi-mcp-adapter`.
-- `/permission-system`: opens permission settings and YOLO controls.
+- `/workflows`: runs and manages Claude Code–style multi-agent workflows.
+- `/ultracode` and `/effort`: control standing workflow orchestration effort.
 - `/tool-display`: controls compact tool rendering and diff display.
 - Playwright MCP: repo-managed lazy MCP server pinned in `.pi/mcp.json`.
 - `plan` skill: ordered tasks, vertical slices, acceptance criteria, checkpoints, and verification.
@@ -466,7 +459,7 @@ npm run audit
 npm run doctor
 ```
 
-`install:check` validates the no-clone global install path in a temporary Pi agent directory. `check` validates local config, confirms the Pi binary version, and fails if sensitive Pi runtime paths are tracked by Git. `audit` blocks moderate-or-higher npm advisories. `doctor` also reports optional auth/model state, including whether `~/.pi/agent/models.json` and `OPENROUTER_API_KEY` are present, without printing secret values.
+`install:check` validates the no-clone global install path in a temporary Pi agent directory. `check` validates local config, confirms the Pi binary version, and fails if sensitive Pi runtime paths are tracked by Git. `audit` blocks moderate-or-higher npm advisories. The root `brace-expansion` override keeps Pi's dependency tree on the patched `5.0.8` release. `doctor` also reports optional auth/model state, including whether `~/.pi/agent/models.json` and `OPENROUTER_API_KEY` are present, without printing secret values.
 
 ## Enterprise Readiness
 
@@ -486,7 +479,8 @@ Sensitive local state is ignored by default:
 - `.env` and `.env.*`
 - `.pi/sessions/`
 - `.pi/npm/`
+- `.pi/workflows/`
 - `.pi/agent/auth.json`
 - `.pi/agent/models.json`
 
-Before using this setup in a company repository, require PR review, require CI on `main`, keep Dependabot enabled for tracked dependency manifests, review Pi package pin bumps intentionally, and use `review` or `balanced` permission modes unless the worktree is trusted and disposable.
+Before using this setup in a company repository, require PR review, require CI on `main`, keep Dependabot enabled for tracked dependency manifests, review Pi package pin bumps intentionally, and run Pi inside an appropriately isolated environment whenever the worktree or task is not fully trusted.

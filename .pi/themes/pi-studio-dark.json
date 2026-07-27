@@ -68,6 +68,7 @@
     "thinkingMedium": "accent",
     "thinkingHigh": "accent",
     "thinkingXhigh": "accent",
+    "thinkingMax": "keyword",
     "bashMode": "success"
   },
   "export": {

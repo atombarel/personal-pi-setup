@@ -1,6 +1,7 @@
 node_modules/
 .pi/npm/
 .pi/sessions/
+.pi/workflows/
 .pi/agent/auth.json
 .pi/agent/models.json
 dist/

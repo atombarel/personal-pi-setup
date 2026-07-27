@@ -24,9 +24,14 @@ const rtk = spawnSync("rtk", ["--version"], { encoding: "utf8" });
 add("rtk binary", rtk.status === 0, commandOutput(rtk, "not found"), false);
 
 add("project settings", existsSync(".pi/settings.json"), ".pi/settings.json");
-add("permission policy", existsSync(".pi/agent/pi-permissions.jsonc"), ".pi/agent/pi-permissions.jsonc");
 add("project theme", existsSync(themePath), themePath);
 add("plan mode package", existsSync(".pi/npm/node_modules/@narumitw/pi-plan-mode"), ".pi/npm/node_modules/@narumitw/pi-plan-mode", false);
+add(
+  "dynamic workflows package",
+  existsSync(".pi/npm/node_modules/@quintinshaw/pi-dynamic-workflows"),
+  ".pi/npm/node_modules/@quintinshaw/pi-dynamic-workflows",
+  false
+);
 add("mcp adapter package", existsSync(".pi/npm/node_modules/pi-mcp-adapter"), ".pi/npm/node_modules/pi-mcp-adapter", false);
 add("docker extension", existsSync(".pi/extensions/pi-docker.ts"), ".pi/extensions/pi-docker.ts");
 add("project extension", existsSync(".pi/extensions/pi-workbench.ts"), ".pi/extensions/pi-workbench.ts");
@@ -54,9 +59,18 @@ add("global MCP config", existsSync(mcpConfigPath), mcpConfigPath, false);
 const docker = spawnSync("docker", ["--version"], { encoding: "utf8" });
 add("docker binary", docker.status === 0, commandOutput(docker, "not found"), false);
 
-const playwrightMcp = spawnSync("npx", ["-y", "@playwright/mcp@0.0.76", "--version"], {
-  encoding: "utf8"
-});
+const playwrightMcp = spawnSync(
+  "npm",
+  [
+    "exec",
+    "--yes",
+    "--package=@playwright/mcp@0.0.78",
+    "--",
+    "playwright-mcp",
+    "--version"
+  ],
+  { encoding: "utf8" }
+);
 add("playwright MCP", playwrightMcp.status === 0, commandOutput(playwrightMcp, "not available"), false);
 
 add("OPENROUTER_API_KEY", Boolean(process.env.OPENROUTER_API_KEY), process.env.OPENROUTER_API_KEY ? "set" : "not set", false);
@@ -68,6 +82,7 @@ if (existsSync(".gitignore")) {
     ".env.*",
     ".pi/sessions/",
     ".pi/npm/",
+    ".pi/workflows/",
     ".pi/agent/auth.json",
     ".pi/agent/models.json"
   ];

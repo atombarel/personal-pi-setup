@@ -12,10 +12,13 @@ The supported version is the current `main` branch. Keep this repository rebased
 
 - Use `/login` for OpenAI Codex and GitHub Copilot subscription auth.
 - Use environment variables, 1Password, macOS Keychain, or Pi auth storage for API keys.
-- Do not commit `.env`, `.env.*`, `.pi/sessions/`, `.pi/npm/`, `.pi/agent/auth.json`, or `.pi/agent/models.json`.
+- Do not commit `.env`, `.env.*`, `.pi/sessions/`, `.pi/npm/`, `.pi/workflows/`, `.pi/agent/auth.json`, or `.pi/agent/models.json`.
 - The no-clone installer updates global Pi setup files under `~/.pi/agent`, but it does not copy provider auth, model overrides, session transcripts, or `.env` files from this repository.
 - Repo-managed MCP config must not contain bearer tokens, API keys, cookies, or private endpoints. Put credentialed MCP servers in a user-global config or reference secrets through environment variables.
 - The installer backs up changed global settings and config files before writing replacements.
+- This setup does not install a general approval gate. Normal Pi tools execute with the Pi process's operating-system permissions; use a container, virtual machine, or OS sandbox for untrusted repositories or unattended work.
+- Dynamic workflow journals and completed results under `~/.pi/workflows/` can contain proprietary code context and model output. Treat them like Pi session transcripts, and configure token budgets before expensive or unattended fan-out.
+- Use Node.js `22.22.2` or newer with npm `12.0.1` or newer so the repository's patched transitive dependency override is honored.
 - Treat session transcripts as sensitive. They can contain prompts, file paths, command output, credentials copied into terminals, and proprietary code context.
 - Rotate any provider key that may have been copied into a prompt, shell command, or committed file.
 
