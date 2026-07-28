@@ -42,9 +42,9 @@ The installer owns these global Pi files:
 - `~/.pi/agent/settings.json`, merged with backups
 - `~/.pi/agent/mcp.json`, merged with backups from `.pi/mcp.json`
 - `~/.pi/agent/extensions/pi-tool-display/config.json`, copied from `templates/tool-display/`
+- `~/.pi/agent/personal-pi-setup/`, replaced with repo-managed extensions, skills, prompts, themes, templates, and docs
 
 The tool-display preset does not register a `bash` override. `@sherif-fanous/pi-rtk` owns that tool, avoiding duplicate tool registration while tool-display continues to render the other built-in tools.
-- `~/.pi/agent/personal-pi-setup/`, replaced with repo-managed extensions, skills, prompts, themes, templates, and docs
 
 The installer does not copy provider credentials, model overrides, session files, or `.env` files. Repo-managed MCP config must stay secret-free; machine-local MCP credentials belong in user-global config or environment-backed secret stores.
 
