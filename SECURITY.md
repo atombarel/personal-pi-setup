@@ -18,7 +18,7 @@ The supported version is the current `main` branch. Keep this repository rebased
 - The installer backs up changed global settings and config files before writing replacements.
 - This setup does not install a general approval gate. Normal Pi tools execute with the Pi process's operating-system permissions; use a container, virtual machine, or OS sandbox for untrusted repositories or unattended work.
 - Dynamic workflow journals and completed results under `~/.pi/workflows/` can contain proprietary code context and model output. Treat them like Pi session transcripts, and configure token budgets before expensive or unattended fan-out.
-- Use Node.js `22.22.2` or newer with npm `12.0.1` or newer so the repository's patched transitive dependency override is honored.
+- Use Node.js `22.22.2` or newer with npm `11.0.0` or newer. The root lockfile and override keep repository installs on the patched transitive dependency; npm 11 may still honor upstream Pi's published shrinkwrap during standalone/global installs.
 - Treat session transcripts as sensitive. They can contain prompts, file paths, command output, credentials copied into terminals, and proprietary code context.
 - Rotate any provider key that may have been copied into a prompt, shell command, or committed file.
 

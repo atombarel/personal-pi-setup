@@ -35,7 +35,7 @@ curl -fsSL https://raw.githubusercontent.com/atombarel/personal-pi-setup/main/sc
 
 The shell bootstrap downloads a temporary GitHub archive for the selected repo ref and runs the Node installer from that snapshot. It does not create or maintain a Git checkout.
 
-The supported toolchain is Node.js `22.22.2` or newer with npm `12.0.1` or newer; CI uses the current Node.js 24 LTS line. npm 12 is part of the setup boundary because it applies the repository's transitive security override instead of a dependency-embedded shrinkwrap.
+The supported toolchain is Node.js `22.22.2` or newer with npm `11.0.0` or newer; CI uses the current Node.js 24 LTS line and pins npm `11.18.0`. The root lockfile and override govern repository installs. Standalone/global Pi installs may follow Pi's dependency-embedded shrinkwrap under npm 11; that upstream transitive advisory is accepted for this setup.
 
 The installer owns these global Pi files:
 

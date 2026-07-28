@@ -9,7 +9,7 @@ Dynamic workflows, tool display, local Docker, MCP, Playwright, and theme resour
 
 ## Quick Start
 
-Use Node.js `22.22.2` or newer and npm `12.0.1` or newer. The current Node.js 24 LTS line is recommended. npm 12 ensures the repository's security override is applied instead of the Pi CLI's published dependency shrinkwrap.
+Use Node.js `22.22.2` or newer and npm `11.0.0` or newer. The current Node.js 24 LTS line is recommended. The repository pins npm `11.18.0` for reproducible development and CI.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/atombarel/personal-pi-setup/main/scripts/install-or-update.zsh | zsh
@@ -247,7 +247,7 @@ The managed server is pinned so the same install/update command updates the MCP 
 }
 ```
 
-During install, the bootstrap runs the pinned package with `npm exec` and checks its version so a bad or unavailable MCP package pin fails early. This explicit form works with npm 12's current `npx` behavior. The server remains lazy in Pi and starts only when the MCP adapter needs it.
+During install, the bootstrap runs the pinned package with `npm exec` and checks its version so a bad or unavailable MCP package pin fails early. This explicit form works across the supported npm versions. The server remains lazy in Pi and starts only when the MCP adapter needs it.
 
 Inside Pi:
 

@@ -22,12 +22,12 @@ for (const file of jsonFiles) {
 }
 
 const packageJson = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
-if (packageJson.packageManager !== "npm@12.0.1") {
-  throw new Error(`Expected packageManager npm@12.0.1, got ${packageJson.packageManager ?? "unset"}`);
+if (packageJson.packageManager !== "npm@11.18.0") {
+  throw new Error(`Expected packageManager npm@11.18.0, got ${packageJson.packageManager ?? "unset"}`);
 }
 
-if (packageJson.engines?.node !== ">=22.22.2" || packageJson.engines?.npm !== ">=12.0.1") {
-  throw new Error("Expected package.json to require Node.js >=22.22.2 and npm >=12.0.1.");
+if (packageJson.engines?.node !== ">=22.22.2" || packageJson.engines?.npm !== ">=11.0.0") {
+  throw new Error("Expected package.json to require Node.js >=22.22.2 and npm >=11.0.0.");
 }
 
 if (packageJson.overrides?.["brace-expansion"] !== "5.0.8") {

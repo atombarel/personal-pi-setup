@@ -46,7 +46,7 @@ if (!options.skipPiInstall || !options.skipPackageInstall) {
   if (npmVersion.status !== 0) {
     throw new Error("npm is required to install Pi and its packages.");
   }
-  requireMinimumVersion("npm", npmVersion.stdout.trim(), "12.0.1");
+  requireMinimumVersion("npm", npmVersion.stdout.trim(), "11.0.0");
 }
 
 const sourceRoot = options.source;
