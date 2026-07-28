@@ -22,6 +22,9 @@ for (const file of jsonFiles) {
 }
 
 const packageJson = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
+const toolDisplayConfig = JSON.parse(
+  await readFile(path.join(root, "templates/tool-display/balanced.json"), "utf8")
+);
 if (packageJson.packageManager !== "npm@11.18.0") {
   throw new Error(`Expected packageManager npm@11.18.0, got ${packageJson.packageManager ?? "unset"}`);
 }
@@ -32,6 +35,10 @@ if (packageJson.engines?.node !== ">=22.22.2" || packageJson.engines?.npm !== ">
 
 if (packageJson.overrides?.["brace-expansion"] !== "5.0.8") {
   throw new Error("Expected package.json to pin the patched brace-expansion 5.0.8 override.");
+}
+
+if (toolDisplayConfig.registerToolOverrides?.bash !== false) {
+  throw new Error("Expected pi-tool-display to leave the bash tool owned by pi-rtk.");
 }
 
 const required = [

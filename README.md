@@ -337,7 +337,7 @@ That writes:
 ~/.pi/agent/extensions/pi-tool-display/config.json
 ```
 
-Balanced mode keeps tool calls much tighter by rendering read output as summaries, search output as counts, MCP output as summaries, and bash output as line counts. Restart Pi or run `/reload` after changing it.
+Balanced mode keeps tool calls much tighter by rendering read output as summaries, search output as counts, and MCP output as summaries. It deliberately leaves the `bash` tool override disabled because `pi-rtk` owns that tool. Restart Pi or run `/reload` after changing it.
 
 ## Theme
 
